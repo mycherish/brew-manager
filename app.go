@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -20,9 +21,10 @@ type App struct {
 
 // BrewPackage 定义一个结构体，方便前端使用
 type BrewPackage struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Status  string `json:"status"` // "started", "stopped", 或 "none" (不是服务)
+	Name     string `json:"name"`
+	Version  string `json:"version"`
+	Status   string `json:"status"`   // "started", "stopped", 或 "none" (不是服务)
+	Abnormal bool   `json:"abnormal"` // 文件缺失标记
 }
 
 type BrewData struct {
@@ -49,6 +51,31 @@ type ActionResponse struct {
 	Data    interface{} `json:"data,omitempty"`
 }
 
+// AbnormalInfo 异常包信息
+type AbnormalInfo struct {
+	Name     string `json:"name"`
+	Abnormal bool   `json:"abnormal"`
+	Reason   string `json:"reason"`
+}
+
+// DependencyInfo 包的依赖信息
+type DependencyInfo struct {
+	Dependencies        []string `json:"dependencies"`
+	ReverseDependencies []string `json:"reverseDependencies"`
+}
+
+// cask 名称与 App 名称的映射表（包名和 .app 名称不一致时使用）
+var mismatchedAppNames = map[string]string{
+	"iterm2":             "iTerm",
+	"docker-desktop":     "Docker",
+	"google-chrome":      "Google Chrome",
+	"visual-studio-code": "Visual Studio Code",
+	"dbeaver-community":  "DBeaver",
+	"cc-switch":          "CC Switch",
+	"alt-tab":            "AltTab",
+	"wailbrew":           "WailBrew",
+}
+
 // 获取 brew 的路径
 func getBrewPath() string {
 	// 检查 M1/M2 路径
@@ -62,11 +89,27 @@ func getBrewPath() string {
 	return "brew" // 保底方案
 }
 
+const commandTimeout = 15 * time.Second
+
+func commandOutput(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+	defer cancel()
+
+	return exec.CommandContext(ctx, name, args...).Output()
+}
+
+func commandCombinedOutput(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+	defer cancel()
+
+	return exec.CommandContext(ctx, name, args...).CombinedOutput()
+}
+
 // GetBrewData 获取 brew 数据
 func (a *App) GetBrewData() BrewData {
 	// 1. 获取所有服务状态
 	services := make(map[string]string)
-	serviceRaw, _ := exec.Command(getBrewPath(), "services", "info", "--all", "--json").Output()
+	serviceRaw, _ := commandOutput(getBrewPath(), "services", "info", "--all", "--json")
 	var serviceList []ServiceInfo
 	json.Unmarshal(serviceRaw, &serviceList)
 	for _, s := range serviceList {
@@ -99,7 +142,7 @@ func (a *App) GetBrewCasks() []BrewPackage {
 // getServiceStatusMap 获取所有服务状态的映射表（公共提取）
 func getServiceStatusMap() map[string]string {
 	services := make(map[string]string)
-	serviceRaw, _ := exec.Command(getBrewPath(), "services", "info", "--all", "--json").Output()
+	serviceRaw, _ := commandOutput(getBrewPath(), "services", "info", "--all", "--json")
 	var serviceList []ServiceInfo
 	json.Unmarshal(serviceRaw, &serviceList)
 	for _, s := range serviceList {
@@ -123,6 +166,8 @@ func (a *App) startup(ctx context.Context) {
 	// 兼容 M1/M2/M3 和 Intel Mac，同时保留原有路径
 	newPath := "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:" + path
 	os.Setenv("PATH", newPath)
+	os.Setenv("HOMEBREW_NO_AUTO_UPDATE", "1")
+	os.Setenv("HOMEBREW_NO_ENV_HINTS", "1")
 }
 
 // Greet returns a greeting for the given name
@@ -135,13 +180,13 @@ func fetchWithStatus(flag string, serviceMap map[string]string) []BrewPackage {
 	brewPath := getBrewPath()
 
 	// 1. 优先使用 brew list --versions <flag>（含版本号）
-	out, _ := exec.Command(brewPath, "list", "--versions", flag).Output()
+	out, _ := commandOutput(brewPath, "list", "--versions", flag)
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 
 	// 2. 如果 --versions 失败（Homebrew 某些版本有 bug），fallback 到 brew list <flag>（仅名称）
 	fallbackMode := false
 	if len(lines) == 0 || (len(lines) == 1 && strings.TrimSpace(lines[0]) == "") {
-		out, _ = exec.Command(brewPath, "list", flag).Output()
+		out, _ = commandOutput(brewPath, "list", flag)
 		lines = strings.Split(strings.TrimSpace(string(out)), "\n")
 		fallbackMode = true
 	}
@@ -224,21 +269,18 @@ func (a *App) StopService(name string) ActionResponse {
 	return ActionResponse{Success: true, Message: "服务 " + name + "已停止"}
 }
 
-// GetAppIcon 获取应用的图标并转为 Base64
-func (a *App) GetAppIcon(appName string) string {
-	// 1. 建立手动映射表 (解决包名和 App 名完全对不上的情况)
-	mismatchedNames := map[string]string{
-		"iterm2":             "iTerm",
-		"docker-desktop":     "Docker",
-		"google-chrome":      "Google Chrome",
-		"visual-studio-code": "Visual Studio Code",
-		"dbeaver-community":  "DBeaver", // 针对 DBeaver 的映射
-		"cc-switch":          "CC Switch",
+// findAppPath 根据 cask 名称查找对应的 .app 路径
+// 返回空字符串表示未找到（可能已被手动删除）
+func findAppPath(appName string) string {
+	homeDir, _ := os.UserHomeDir()
+	appDirs := []string{"/Applications"}
+	if homeDir != "" {
+		appDirs = append(appDirs, filepath.Join(homeDir, "Applications"))
 	}
 
-	// 2. 生成可能的 App 搜索名称
+	// 1. 生成可能的 App 搜索名称
 	searchNames := []string{appName}
-	if realName, ok := mismatchedNames[appName]; ok {
+	if realName, ok := mismatchedAppNames[appName]; ok {
 		searchNames = append(searchNames, realName)
 	}
 
@@ -246,36 +288,39 @@ func (a *App) GetAppIcon(appName string) string {
 	searchNames = append(searchNames, capitalize(appName))
 	searchNames = append(searchNames, strings.ToUpper(appName))
 
-	var appPath string
 	// --- 第一阶段：尝试所有已知可能的精确路径 ---
-	for _, name := range searchNames {
-		path := filepath.Join("/Applications", name+".app")
-		if _, err := os.Stat(path); err == nil {
-			appPath = path
-			break
-		}
-	}
-
-	// --- 第二阶段：如果还没找到，才进行谨慎的模糊匹配 ---
-	if appPath == "" {
-		// 如果还是找不到，尝试在 /Applications 目录下遍历一遍，看看有没有包含关键字的
-		files, _ := os.ReadDir("/Applications")
-		for _, f := range files {
-			// 确保找到的是 .app 结尾的文件夹，且排除干扰项
-			fileName := f.Name()
-			if strings.HasSuffix(fileName, ".app") &&
-				strings.Contains(strings.ToLower(fileName), strings.ToLower(appName)) {
-				appPath = filepath.Join("/Applications", fileName)
-				break
+	for _, appDir := range appDirs {
+		for _, name := range searchNames {
+			path := filepath.Join(appDir, name+".app")
+			if _, err := os.Stat(path); err == nil {
+				return path
 			}
 		}
 	}
 
+	// --- 第二阶段：如果还没找到，才进行谨慎的模糊匹配 ---
+	for _, appDir := range appDirs {
+		files, _ := os.ReadDir(appDir)
+		for _, f := range files {
+			fileName := f.Name()
+			if strings.HasSuffix(fileName, ".app") &&
+				strings.Contains(strings.ToLower(fileName), strings.ToLower(appName)) {
+				return filepath.Join(appDir, fileName)
+			}
+		}
+	}
+
+	return ""
+}
+
+// GetAppIcon 获取应用的图标并转为 Base64
+func (a *App) GetAppIcon(appName string) string {
+	appPath := findAppPath(appName)
 	if appPath == "" {
 		return ""
 	}
 
-	// 3. 读取 Info.plist 定位图标 (iTerm2 这里的图标名通常是 iTerm2.icns)
+	// 1. 读取 Info.plist 定位图标
 	iconFileName := "AppIcon.icns" // 默认
 	plistPath := filepath.Join(appPath, "Contents", "Info.plist")
 	if data, err := os.ReadFile(plistPath); err == nil {
@@ -305,9 +350,8 @@ func (a *App) GetAppIcon(appName string) string {
 		}
 	}
 
-	// 4. 转换并返回 (带唯一 AppName 的临时文件防止图标错乱)
+	// 2. 转换并返回 (带唯一 AppName 的临时文件防止图标错乱)
 	tmpPng := filepath.Join(os.TempDir(), fmt.Sprintf("icon_%s.png", appName))
-	// tmpPng := filepath.Join(os.TempDir(), fmt.Sprintf("brew_icon_%s.png", appName))
 	defer os.Remove(tmpPng)
 
 	cmd := exec.Command("sips", "-s", "format", "png", iconPath, "--out", tmpPng)
@@ -360,8 +404,7 @@ func (a *App) RestartService(name string) ActionResponse {
 func (a *App) GetBrewTaps() []BrewTap {
 	brewPath := getBrewPath()
 	// 1. 先用 brew tap 获取已安装的 tap 名称列表（廉价操作）
-	cmd := exec.Command(brewPath, "tap")
-	output, err := cmd.Output()
+	output, err := commandOutput(brewPath, "tap")
 	if err != nil {
 		return []BrewTap{}
 	}
@@ -381,7 +424,7 @@ func (a *App) GetBrewTaps() []BrewTap {
 
 	// 2. 一次性调用 brew tap-info --json <all_names> 获取所有 tap 详情
 	args := append([]string{"tap-info", "--json"}, validNames...)
-	infoOutput, err := exec.Command(brewPath, args...).Output()
+	infoOutput, err := commandOutput(brewPath, args...)
 	if err != nil {
 		// 如果批量查询失败，退回到只返回名称的结果
 		var fallback []BrewTap
@@ -433,7 +476,7 @@ func (a *App) GetBrewTaps() []BrewTap {
 // getTapNameList 获取 tap 名称列表（轻量操作，仅 brew tap）
 func getTapNameList() []string {
 	brewPath := getBrewPath()
-	output, err := exec.Command(brewPath, "tap").Output()
+	output, err := commandOutput(brewPath, "tap")
 	if err != nil {
 		return nil
 	}
@@ -721,6 +764,170 @@ func (a *App) InstallPackage(name string, isCask bool) ActionResponse {
 	}
 }
 
+// ------------------------ 卸载与异常检测 ------------------------
+
+// UninstallPackage 卸载软件包
+// 如果是运行中的服务，会先停止再卸载
+// force 为 true 时使用 --force 标志（适用于异常包）
+func (a *App) UninstallPackage(name string, isCask bool, force bool) ActionResponse {
+	brewPath := getBrewPath()
+
+	// 1. 如果是服务型工具且正在运行，先停止
+	services := getServiceStatusMap()
+	if status, ok := services[name]; ok && status == "started" {
+		stopOut, stopErr := exec.Command(brewPath, "services", "stop", name).CombinedOutput()
+		if stopErr != nil {
+			return ActionResponse{
+				Success: false,
+				Message: fmt.Sprintf("停止服务失败: %s", string(stopOut)),
+			}
+		}
+	}
+
+	// 2. 构建卸载命令
+	args := []string{"uninstall"}
+	if isCask {
+		args = append(args, "--cask")
+	}
+	if force {
+		args = append(args, "--force")
+	}
+	args = append(args, name)
+
+	cmd := exec.Command(brewPath, args...)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return ActionResponse{
+			Success: false,
+			Message: fmt.Sprintf("卸载失败: %s", string(output)),
+		}
+	}
+
+	return ActionResponse{
+		Success: true,
+		Message: fmt.Sprintf("'%s' 已成功卸载", name),
+	}
+}
+
+// DetectAbnormalPackages 检测异常包：当前仅覆盖 GUI cask（.app 已从 /Applications 删除但 brew 仍有记录）
+// formulae 的异常标记暂未实现
+func (a *App) DetectAbnormalPackages() map[string]AbnormalInfo {
+	result := make(map[string]AbnormalInfo)
+
+	// 只检测 GUI casks：用 findAppPath + Caskroom 扫描（不需要 brew list --cask，速度快）
+	casks := fetchWithStatus("--cask", nil)
+	for _, cask := range casks {
+		// 如果 findAppPath 找不到 .app，检查 Caskroom 中是否有 .app 文件
+		if findAppPath(cask.Name) != "" {
+			continue // .app 还在，正常
+		}
+		// /Applications 下没有 .app → 检查 Caskroom 中是否有 .app 记录
+		caskroomDir := filepath.Join("/opt/homebrew/Caskroom", cask.Name)
+		hasApp := false
+		if entries, err := os.ReadDir(caskroomDir); err == nil {
+			for _, entry := range entries {
+				if entry.IsDir() {
+					// 每个版本号子目录
+					verDir := filepath.Join(caskroomDir, entry.Name())
+					verFiles, _ := os.ReadDir(verDir)
+					for _, vf := range verFiles {
+						if strings.HasSuffix(vf.Name(), ".app") {
+							hasApp = true
+							break
+						}
+					}
+				}
+				if hasApp {
+					break
+				}
+			}
+		}
+		if hasApp {
+			// Caskroom 有 .app 但 /Applications 下没有 → 被手动删除了
+			result[cask.Name] = AbnormalInfo{
+				Name:     cask.Name,
+				Abnormal: true,
+				Reason:   "应用已从 /Applications 删除，但 brew 数据库仍有记录",
+			}
+		}
+	}
+
+	return result
+}
+
+// GetPackageDependencies 获取包的依赖和反向依赖信息
+func (a *App) GetPackageDependencies(name string, isCask bool) ActionResponse {
+	brewPath := getBrewPath()
+
+	var depArgs []string
+	if isCask {
+		depArgs = []string{"deps", "--cask", "--installed", name}
+	} else {
+		depArgs = []string{"deps", "--installed", name}
+	}
+
+	// 正向依赖
+	depsOutput, _ := commandOutput(brewPath, depArgs...)
+	var deps []string
+	for _, line := range strings.Split(strings.TrimSpace(string(depsOutput)), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			deps = append(deps, line)
+		}
+	}
+
+	// 反向依赖（哪些包依赖此包）
+	revArgs := []string{"uses", "--installed"}
+	if isCask {
+		revArgs = append(revArgs, "--cask")
+	}
+	revArgs = append(revArgs, name)
+	revOutput, _ := commandOutput(brewPath, revArgs...)
+	var revDeps []string
+	for _, line := range strings.Split(strings.TrimSpace(string(revOutput)), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			revDeps = append(revDeps, line)
+		}
+	}
+
+	return ActionResponse{
+		Success: true,
+		Message: "获取依赖信息成功",
+		Data: DependencyInfo{
+			Dependencies:        deps,
+			ReverseDependencies: revDeps,
+		},
+	}
+}
+
+// Autoremove 清理因卸载而产生的孤立依赖
+func (a *App) Autoremove() ActionResponse {
+	brewPath := getBrewPath()
+	cmd := exec.Command(brewPath, "autoremove")
+	output, err := cmd.CombinedOutput()
+	outStr := strings.TrimSpace(string(output))
+
+	if err != nil {
+		return ActionResponse{
+			Success: false,
+			Message: fmt.Sprintf("清理失败: %s", outStr),
+		}
+	}
+
+	if outStr == "" {
+		return ActionResponse{
+			Success: true,
+			Message: "没有孤立依赖需要清理",
+		}
+	}
+
+	return ActionResponse{
+		Success: true,
+		Message: fmt.Sprintf("清理完成:\n%s", outStr),
+	}
+}
+
 // ------------------------ Docker 容器管理功能 ------------------------
 
 // DockerContainer Docker 容器信息
@@ -757,8 +964,7 @@ func (a *App) GetDockerContainers() ActionResponse {
 
 // parseDockerContainers 执行 docker ps -a --format json 并解析容器列表
 func parseDockerContainers() ([]DockerContainer, error) {
-	cmd := exec.Command("docker", "ps", "-a", "--format", "json")
-	output, err := cmd.CombinedOutput()
+	output, err := commandCombinedOutput("docker", "ps", "-a", "--format", "json")
 	if err != nil {
 		return nil, fmt.Errorf("%s", string(output))
 	}
@@ -1147,7 +1353,7 @@ func (a *App) GetAvailableServices() map[string]interface{} {
 
 	// 通过 brew services info --all --json 获取服务列表（自带名称和状态）
 	var brewServices []BrewPackage
-	serviceRaw, _ := exec.Command(brewPath, "services", "info", "--all", "--json").Output()
+	serviceRaw, _ := commandOutput(brewPath, "services", "info", "--all", "--json")
 	var serviceList []ServiceInfo
 	if json.Unmarshal(serviceRaw, &serviceList) == nil {
 		for _, svc := range serviceList {

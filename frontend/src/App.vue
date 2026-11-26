@@ -3,6 +3,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { useBrew } from './composables/useBrew'
 import Sidebar from './components/Sidebar.vue'
 import Toast from './components/Toast.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
 import Overview from './views/Overview.vue'
 import GuiApps from './views/GuiApps.vue'
 import TuiTools from './views/TuiTools.vue'
@@ -17,7 +18,11 @@ const {
   handleService, handleRestart,
   handleAddTap, handleRemoveTap, handleUpdateTap, handleUpdateAllTaps,
   startAutoRefresh, stopAutoRefresh,
-  updateDockerCount
+  updateDockerCount,
+  confirmDialog,
+  detectAbnormalPackages,
+  handleUninstall,
+  confirmResult,
 } = useBrew()
 
 // 切换 tab
@@ -31,13 +36,13 @@ function handleRefresh() {
   refreshCurrentTab()
 }
 
-// 启动时更新数据 + 启动定时刷新
+// 启动时更新数据 + 启动定时刷新 + 异常检测
 onMounted(async () => {
-  data.loading = true
   await updateList()
-  data.loading = false
   // 启动定时刷新
   startAutoRefresh()
+  // 异步执行异常检测
+  detectAbnormalPackages()
 })
 
 // 组件卸载时停止定时器
@@ -79,21 +84,23 @@ onUnmounted(() => {
         />
         
         <!-- GUI 应用页 -->
-        <GuiApps 
+        <GuiApps
           v-else-if="currentTab === 'gui'"
           :casks="data.casks"
           :processing-map="processingMap"
           @action="handleService"
           @restart="handleRestart"
+          @uninstall="handleUninstall"
         />
-        
+
         <!-- TUI 工具页 -->
-        <TuiTools 
+        <TuiTools
           v-else-if="currentTab === 'tui'"
           :formulae="data.formulae"
           :processing-map="processingMap"
           @action="handleService"
           @restart="handleRestart"
+          @uninstall="handleUninstall"
         />
         
         <!-- Taps 管理页 -->
@@ -119,6 +126,22 @@ onUnmounted(() => {
     
     <!-- Toast 提示 -->
     <Toast v-if="toast.show" :msg="toast.msg" :type="toast.type" />
+    <!-- 确认对话框 -->
+    <ConfirmDialog
+      :show="confirmDialog.show"
+      :title="confirmDialog.title"
+      :message="confirmDialog.message"
+      :extra="confirmDialog.extra"
+      :type="confirmDialog.type"
+      :show-checkbox="confirmDialog.showCheckbox"
+      :checkbox-label="confirmDialog.checkboxLabel"
+      :confirm-text="confirmDialog.confirmText"
+      :cancel-text="confirmDialog.cancelText"
+      :confirm-disabled="confirmDialog.confirmDisabled"
+      @confirm="(checkboxValue) => confirmResult(true, checkboxValue)"
+      @cancel="() => confirmResult(false, false)"
+    />
+
   </div>
 </template>
 

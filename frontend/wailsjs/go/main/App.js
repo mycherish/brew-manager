@@ -6,8 +6,16 @@ export function AddTap(arg1) {
   return window['go']['main']['App']['AddTap'](arg1);
 }
 
+export function Autoremove() {
+  return window['go']['main']['App']['Autoremove']();
+}
+
 export function DeleteLaunchGroup(arg1) {
   return window['go']['main']['App']['DeleteLaunchGroup'](arg1);
+}
+
+export function DetectAbnormalPackages() {
+  return window['go']['main']['App']['DetectAbnormalPackages']();
 }
 
 export function GetAppIcon(arg1) {
@@ -44,6 +52,10 @@ export function GetDockerContainers() {
 
 export function GetLaunchGroups() {
   return window['go']['main']['App']['GetLaunchGroups']();
+}
+
+export function GetPackageDependencies(arg1, arg2) {
+  return window['go']['main']['App']['GetPackageDependencies'](arg1, arg2);
 }
 
 export function GetTapPackageCount(arg1) {
@@ -104,6 +116,10 @@ export function StopGroup(arg1) {
 
 export function StopService(arg1) {
   return window['go']['main']['App']['StopService'](arg1);
+}
+
+export function UninstallPackage(arg1, arg2, arg3) {
+  return window['go']['main']['App']['UninstallPackage'](arg1, arg2, arg3);
 }
 
 export function UpdateAllTaps() {

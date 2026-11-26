@@ -13,7 +13,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['action', 'restart'])
+const emit = defineEmits(['action', 'restart', 'uninstall'])
 
 const localSearch = ref('')
 
@@ -31,6 +31,10 @@ function handleAction(item) {
 
 function handleRestart(name) {
   emit('restart', name)
+}
+
+function handleUninstall(item) {
+  emit('uninstall', item, true) // true = isCask
 }
 </script>
 
@@ -54,14 +58,15 @@ function handleRestart(name) {
 
     <!-- 应用列表 -->
     <div class="apps-list">
-      <ItemCard 
-        v-for="item in filteredCasks" 
+      <ItemCard
+        v-for="item in filteredCasks"
         :key="item.name"
         type="cask"
         :item="item"
         :is-processing="processingMap.has(item.name)"
         @action="handleAction"
         @restart="handleRestart"
+        @uninstall="handleUninstall"
       />
       
       <div v-if="filteredCasks.length === 0" class="empty-state">

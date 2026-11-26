@@ -4,7 +4,11 @@ import {main} from '../models';
 
 export function AddTap(arg1:string):Promise<main.ActionResponse>;
 
+export function Autoremove():Promise<main.ActionResponse>;
+
 export function DeleteLaunchGroup(arg1:string):Promise<main.ActionResponse>;
+
+export function DetectAbnormalPackages():Promise<Record<string, main.AbnormalInfo>>;
 
 export function GetAppIcon(arg1:string):Promise<string>;
 
@@ -23,6 +27,8 @@ export function GetBrewTaps():Promise<Array<main.BrewTap>>;
 export function GetDockerContainers():Promise<main.ActionResponse>;
 
 export function GetLaunchGroups():Promise<Array<main.LaunchGroup>>;
+
+export function GetPackageDependencies(arg1:string,arg2:boolean):Promise<main.ActionResponse>;
 
 export function GetTapPackageCount(arg1:string):Promise<Record<string, number>>;
 
@@ -53,6 +59,8 @@ export function StopDockerContainer(arg1:string):Promise<main.ActionResponse>;
 export function StopGroup(arg1:string):Promise<main.ActionResponse>;
 
 export function StopService(arg1:string):Promise<main.ActionResponse>;
+
+export function UninstallPackage(arg1:string,arg2:boolean,arg3:boolean):Promise<main.ActionResponse>;
 
 export function UpdateAllTaps():Promise<main.ActionResponse>;
 

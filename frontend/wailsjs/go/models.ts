@@ -36,6 +36,7 @@ export namespace main {
 	    name: string;
 	    version: string;
 	    status: string;
+	    abnormal: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new BrewPackage(source);
@@ -46,6 +47,7 @@ export namespace main {
 	        this.name = source["name"];
 	        this.version = source["version"];
 	        this.status = source["status"];
+	        this.abnormal = source["abnormal"];
 	    }
 	}
 	export class BrewData {

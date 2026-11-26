@@ -11,31 +11,56 @@
                class="app-icon" />
           <span v-else class="app-placeholder">📦</span>
         </div>
+      <!-- 异常包警告徽章 -->
+      <span v-if="item.abnormal" class="abnormal-badge" title="文件可能缺失，建议强制卸载">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF9F0A" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </span>
       <div class="info-meta">
         <span class="name">{{ item.name }}</span>
         <span class="version">{{ item.version }}</span>
       </div>
     </div>
 
-    <div class="item-actions" v-if="type === 'formula' && item.status !== 'none_tool'">
-      <button
-          class="mac-btn btn-restart"
-          @click.stop="$emit('restart', item.name)"
-          :disabled="isProcessing"
-          title="重启服务"
-      >
-        <svg class="restart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
-      </button>
+    <div class="item-actions">
+      <!-- 服务控制按钮：仅对服务型 formula 显示 -->
+      <template v-if="type === 'formula' && item.status !== 'none_tool'">
+        <button
+            class="mac-btn btn-restart"
+            @click.stop="$emit('restart', item.name)"
+            :disabled="isProcessing"
+            title="重启服务"
+        >
+          <svg class="restart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
 
-      <button @click="$emit('action', item)"
-              class="mac-btn"
-              :class="item.status === 'started' ? 'btn-stop' : 'btn-start'"
-              :disabled="isProcessing">
-        <span v-if="isProcessing" class="mini-loader"></span>
-        <span>{{ item.status === 'started' ? '停止' : '启动' }}</span>
+        <button @click="$emit('action', item)"
+                class="mac-btn"
+                :class="item.status === 'started' ? 'btn-stop' : 'btn-start'"
+                :disabled="isProcessing">
+          <span v-if="isProcessing" class="mini-loader"></span>
+          <span>{{ item.status === 'started' ? '停止' : '启动' }}</span>
+        </button>
+      </template>
+
+      <!-- 卸载按钮：对所有包可见 -->
+      <button v-if="showUninstall"
+        class="mac-btn btn-uninstall"
+        @click.stop="$emit('uninstall', item)"
+        :disabled="isProcessing"
+        :title="item.abnormal ? '强制卸载（文件已缺失）' : '卸载'">
+        <svg class="uninstall-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+          <line x1="10" y1="11" x2="10" y2="17"/>
+          <line x1="14" y1="11" x2="14" y2="17"/>
+        </svg>
       </button>
     </div>
   </div>
@@ -47,18 +72,20 @@
  * @param item - 软件对象数据
  * @param type - 类型：'formula' 或 'cask'
  * @param isProcessing - 当前项是否正在处理中（由外部 processingMap 决定）
+ * @param showUninstall - 是否显示卸载按钮
  */
 defineProps({
   item: { type: Object, required: true },
   type: { type: String, default: 'formula' },
-  isProcessing: { type: Boolean, default: false }
+  isProcessing: { type: Boolean, default: false },
+  showUninstall: { type: Boolean, default: true },
 })
 
 /**
  * 定义 Emit
- * 当点击按钮时，通知父组件执行具体的 Start/Stop 逻辑
+ * 当点击按钮时，通知父组件执行具体的操作逻辑
  */
-defineEmits(['action', 'restart'])
+defineEmits(['action', 'restart', 'uninstall'])
 </script>
 
 <style scoped>
@@ -146,11 +173,34 @@ defineEmits(['action', 'restart'])
   background: #A62A24;
   color: white;
 }
-/* 旋转动画 */
-.restart-icon {
+
+/* 卸载按钮 */
+.btn-uninstall {
+  width: 28px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.45);
+  background: transparent;
+  border: 1px solid transparent;
+}
+.btn-uninstall:hover {
+  color: #FF453A;
+  background: rgba(255, 69, 58, 0.15);
+  border-color: rgba(255, 69, 58, 0.2);
+}
+.uninstall-icon {
   width: 14px;
   height: 14px;
+  display: inline-block;
 }
+
+/* 异常徽章 */
+.abnormal-badge {
+  display: flex;
+  align-items: center;
+  cursor: help;
+  flex-shrink: 0;
+}
+
 /* 处理中状态 */
 .is-processing {
   opacity: 0.6; /* 只让卡片变淡，不影响按钮区域的占位 */
