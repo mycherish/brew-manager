@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Overview — 概览页：统计 + 服务组 + 最近安装
+ * Overview — 概览页：统计 + 服务组
  */
 import { computed } from 'vue'
 import BaseIcon from '../components/BaseIcon.vue'
@@ -30,15 +30,6 @@ const statCards = computed(() => [
   { key: 'taps', label: 'Taps 源', value: stats.value.taps, icon: 'tap', accent: 'cyan' },
   { key: 'docker', label: 'Docker 容器', value: stats.value.docker, icon: 'docker', accent: 'electric' }
 ])
-
-// 最近安装的软件（列表前 5 个）
-const recentItems = computed(() => {
-  const all = [
-    ...(props.data.formulae || []).map(f => ({ ...f, type: 'formula' })),
-    ...(props.data.casks || []).map(c => ({ ...c, type: 'cask' }))
-  ]
-  return all.slice(0, 5)
-})
 </script>
 
 <template>
@@ -67,19 +58,6 @@ const recentItems = computed(() => {
     <!-- 服务组面板 -->
     <LaunchPad @show-toast="(payload) => emit('show-toast', payload)" />
 
-    <!-- 最近安装 -->
-    <section v-if="recentItems.length > 0" class="recent-section">
-      <div class="section-label"><span class="sl-accent"></span>已安装软件</div>
-      <div class="recent-list">
-        <div v-for="item in recentItems" :key="item.type + '-' + item.name" class="recent-item glass-card">
-          <span class="recent-type" :class="item.type">
-            <BaseIcon :name="item.type === 'formula' ? 'terminal' : 'apps'" :size="13" />
-          </span>
-          <span class="recent-name">{{ item.name }}</span>
-          <span class="recent-version">{{ item.version }}</span>
-        </div>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -190,42 +168,6 @@ const recentItems = computed(() => {
   font-size: 11.5px;
   color: var(--text-3);
   margin-top: 2px;
-}
-
-/* 最近安装 */
-.recent-list {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.recent-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 15px;
-}
-.recent-type {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-.recent-type.formula { background: var(--primary-soft); color: #7CB8FF; }
-.recent-type.cask { background: var(--secondary-soft); color: #B9A8FF; }
-.recent-name {
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--text-1);
-}
-.recent-version {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text-3);
 }
 
 @media (max-width: 1180px) {
