@@ -1,131 +1,13 @@
+/* 全局基础样式（设计系统主体见 assets/main.css） */
 html {
-    background-color: rgba(27, 38, 54, 1);
-    text-align: center;
-    color: white;
+  background-color: #04060F;
 }
-
 body {
-    margin: 0;
-    color: white;
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
-    "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
-}
-
-@font-face {
-    font-family: "Nunito";
-    font-style: normal;
-    font-weight: 400;
-    src: local(""),
-    url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
-}
-
-#app {
-    height: 100vh;
-    text-align: center;
-}
-
-/* 全屏遮罩 */
-.loading-overlay {
-  position: absolute;
-  top: 80px; /* 避开 header 的高度 */
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  /* 使用极淡的白色，主要靠滤镜 */
-  background: rgba(255, 255, 255, 0.2);
-  /* 毛玻璃效果 增加饱和度会让颜色更好看 */
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1099990;
-  transition: all 0.3s ease;
-}
-/* 容器布局 */
-.loader-content {
-  text-align: center;
-  color: #555;
-}
-/* 3. 文字排版 */
-.loading-text {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1d1d1f; /* 近乎黑色的灰，更有质感 */
   margin: 0;
-  letter-spacing: -0.01em;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  color: #F0F5FF;
 }
-/* 4. [可选] 增加一个幽灵进度条，增加心理预期 */
-.loading-bar-placeholder {
-  width: 120px;
-  height: 4px;
-  background: rgba(0,0,0,0.05);
-  border-radius: 2px;
-  margin: 12px auto 0;
-  overflow: hidden;
-}
-.loading-bar-inner {
-  width: 40%; /* 模拟进度 */
-  height: 100%;
-  background: #007AFF;
-  border-radius: 2px;
-  animation: progress-pulse 2s ease-in-out infinite;
-}
-@keyframes progress-pulse {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(250%); }
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-/* 定义淡入淡出的动画过程 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.3s ease;
-}
-
-/* 刚开始进入时和离开结束时的状态 */
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  backdrop-filter: blur(0px); /* 模糊度也从 0 开始 */
-}
-/* 通用的微型加载器样式 (确保它不仅在按钮里好看) */
-.mini-loader {
-    width: 12px;
-    height: 12px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    display: inline-block;
-    border-top: 2px solid #ffffff;
-    vertical-align: middle;
-    animation: spin 0.8s linear infinite;
-    margin-right: 4px; /* 默认空出文字间距 */
-}
-/* 现代感旋转动画主体 (用于大遮罩层) */
-.spinner-modern {
-    width: 32px;
-    height: 32px;
-    border: 2px solid transparent;
-    border-top: 2px solid #007AFF;
-    border-left: 2px solid #007AFF;
-    border-radius: 50%;
-    animation: spin 0.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    margin: 0 auto 20px;
-}
-/* 7. 操作按钮 (macOS 风格) */
-.mac-btn {
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.08);
-    color: #ddd;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+#app {
+  height: 100vh;
+  text-align: left;
 }

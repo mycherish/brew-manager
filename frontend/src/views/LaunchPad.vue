@@ -307,296 +307,232 @@ onMounted(() => {
 
 <template>
   <div class="launchpad">
-    <div class="launchpad-header">
-      <h3 class="launchpad-title">🚀 服务组</h3>
-      <button class="add-group-btn" @click="openCreateModal">+ 新建服务组</button>
+    <div class="lp-head">
+      <div class="section-label"><span class="sl-accent"></span>服务组</div>
+      <button class="btn btn-primary" @click="openCreateModal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        新建服务组
+      </button>
     </div>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="lp-loading">加载中...</div>
+    <div v-if="loading" class="lp-loading">
+      <span class="spinner"></span>正在加载服务组...
+    </div>
 
     <!-- 空状态 -->
-    <div v-else-if="groups.length === 0" class="lp-empty">
+    <div v-else-if="groups.length === 0" class="empty-block lp-empty">
+      <span class="eb-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M4 13h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"/><path d="M6.5 7.5h.01"/><path d="M6.5 16.5h.01"/></svg>
+      </span>
       <p>还没有服务组，点击"新建服务组"来配置你的开发环境</p>
     </div>
 
-    <!-- 启动组列表 -->
+    <!-- 服务组列表 -->
     <div v-else class="lp-groups">
-      <div v-for="group in groups" :key="group.name" class="lp-group-card" :class="groupStatus(group)" @click="handleCardClick(group)">
+      <div
+        v-for="group in groups"
+        :key="group.name"
+        class="lp-group glass-card"
+        :class="groupStatus(group)"
+        @click="handleCardClick(group)"
+      >
         <div class="lp-group-info">
-          <div class="lp-group-name-row">
+          <div class="lp-name-row">
             <span class="lp-group-name">{{ group.name }}</span>
-            <span class="lp-status-badge" :class="groupStatus(group)">{{ statusLabel(groupStatus(group)) }}</span>
-          </div>
-          <div class="lp-group-meta">
-            <span v-if="group.brew_services?.length" class="lp-meta-tag brew">
-              🍺 {{ group.brew_services.length }} 个 Brew 服务
+            <span class="pill" :class="groupStatus(group) === 'running' ? 'running' : (groupStatus(group) === 'partial' ? 'warning' : 'stopped')">
+              {{ statusLabel(groupStatus(group)) }}
             </span>
-            <span v-if="group.docker_containers?.length" class="lp-meta-tag docker">
-              🐳 {{ group.docker_containers.length }} 个容器
+          </div>
+          <div class="lp-meta">
+            <span v-if="group.brew_services?.length" class="lp-tag brew">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              {{ group.brew_services.length }} 个 Brew 服务
+            </span>
+            <span v-if="group.docker_containers?.length" class="lp-tag docker">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M3 9h18"/></svg>
+              {{ group.docker_containers.length }} 个容器
             </span>
           </div>
         </div>
 
-        <div class="lp-group-actions">
-          <!-- 运行中：显示重启 + 全部停止 -->
+        <div class="lp-actions">
           <template v-if="groupStatus(group) === 'running'">
-            <button
-              class="lp-restart-btn"
-              :disabled="!!restarting || !!stopping || !!launching"
-              @click="handleRestart(group)"
-            >
-              <span v-if="restarting === group.name" class="btn-spinner"></span>
-              <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="23 4 23 10 17 10"/>
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-              </svg>
+            <button class="btn lp-restart" :disabled="!!restarting || !!stopping || !!launching" @click="handleRestart(group)">
+              <span v-if="restarting === group.name" class="spinner"></span>
+              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
               {{ restarting === group.name ? '重启中...' : '重启' }}
             </button>
-            <button
-              class="lp-stop-btn"
-              :disabled="!!stopping || !!launching || !!restarting"
-              @click="handleStop(group)"
-            >
-              <span v-if="stopping === group.name" class="btn-spinner"></span>
-              <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
-              </svg>
+            <button class="btn btn-danger" :disabled="!!stopping || !!launching || !!restarting" @click="handleStop(group)">
+              <span v-if="stopping === group.name" class="spinner"></span>
+              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
               {{ stopping === group.name ? '停止中...' : '全部停止' }}
             </button>
           </template>
-          <!-- 部分运行：显示全部启动 + 停止 -->
           <template v-if="groupStatus(group) === 'partial'">
-            <button
-              class="lp-launch-btn"
-              :disabled="!!launching || !!stopping || !!restarting"
-              @click="handleLaunch(group)"
-            >
-              <span v-if="launching === group.name" class="btn-spinner"></span>
-              <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="5 3 19 12 5 21 5 3"/>
-              </svg>
+            <button class="btn btn-success" :disabled="!!launching || !!stopping || !!restarting" @click="handleLaunch(group)">
+              <span v-if="launching === group.name" class="spinner"></span>
+              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               {{ launching === group.name ? '启动中...' : '全部启动' }}
             </button>
-            <button
-              class="lp-stop-btn"
-              :disabled="!!stopping || !!launching || !!restarting"
-              @click="handleStop(group)"
-            >
-              <span v-if="stopping === group.name" class="btn-spinner"></span>
-              <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
-              </svg>
+            <button class="btn lp-restart" :disabled="!!stopping || !!launching || !!restarting" @click="handleStop(group)">
+              <span v-if="stopping === group.name" class="spinner"></span>
+              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
               {{ stopping === group.name ? '停止中...' : '停止' }}
             </button>
           </template>
-          <!-- 全部停止：显示全部启动 -->
           <template v-if="groupStatus(group) === 'stopped' || groupStatus(group) === 'unknown'">
-            <button
-              class="lp-launch-btn"
-              :disabled="!!launching || !!stopping || !!restarting"
-              @click="handleLaunch(group)"
-            >
-              <span v-if="launching === group.name" class="btn-spinner"></span>
-              <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="5 3 19 12 5 21 5 3"/>
-              </svg>
+            <button class="btn btn-success" :disabled="!!launching || !!stopping || !!restarting" @click="handleLaunch(group)">
+              <span v-if="launching === group.name" class="spinner"></span>
+              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               {{ launching === group.name ? '启动中...' : '全部启动' }}
             </button>
           </template>
-          <button class="lp-edit-btn" @click="openEditModal(group)" title="编辑">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
+
+          <button class="btn-icon info" @click="openEditModal(group)" title="编辑">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
           <button
-            class="lp-delete-btn"
+            class="btn-icon danger lp-delete"
             :class="{ confirming: confirmingDelete === group.name }"
             @click.stop="handleDelete(group)"
             :title="confirmingDelete === group.name ? '再次点击确认删除' : '删除'"
           >
-            <svg v-if="confirmingDelete !== group.name" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"/>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-            </svg>
-            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-            <span v-if="confirmingDelete === group.name" class="lp-delete-confirm-text">确认</span>
+            <svg v-if="confirmingDelete !== group.name" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <span v-if="confirmingDelete === group.name" class="lp-confirm-text">确认删除</span>
           </button>
         </div>
       </div>
     </div>
 
     <!-- 操作结果 -->
-    <div v-if="launchResults" class="lp-results">
-      <div class="lp-results-header">
-        <span>操作结果</span>
-        <button class="lp-results-close" @click="launchResults = null">✕</button>
+    <div v-if="launchResults" class="lp-results glass-panel">
+      <div class="lp-results-head">
+        <span class="section-label"><span class="sl-accent"></span>操作结果</span>
+        <button class="btn-icon" @click="launchResults = null" title="关闭">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>
+        </button>
       </div>
-      <div v-for="r in launchResults" :key="r.name" class="lp-result-item" :class="{ success: r.success, fail: !r.success }">
-        <span class="lp-result-icon">{{ r.success ? '✓' : '✗' }}</span>
-        <span class="lp-result-type">{{ r.type === 'brew' ? '🍺' : '🐳' }}</span>
-        <span class="lp-result-name">{{ r.name }}</span>
-        <span class="lp-result-msg">{{ r.message }}</span>
+      <div v-for="r in launchResults" :key="r.name + r.type" class="lp-result" :class="r.success ? 'ok' : 'fail'">
+        <span class="r-ico">
+          <svg v-if="r.success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>
+        </span>
+        <span class="r-name">{{ r.name }}</span>
+        <span class="r-msg">{{ r.message }}</span>
       </div>
     </div>
 
     <!-- 配置 Modal -->
     <div v-if="showModal" class="lp-modal-overlay" @click.self="closeModal">
-      <div class="lp-modal">
-        <div class="lp-modal-header">
+      <div class="lp-modal glass-panel">
+        <header class="lp-modal-head">
           <h4>{{ editingGroup ? '编辑服务组' : '新建服务组' }}</h4>
-          <button class="lp-modal-close" @click="closeModal">✕</button>
-        </div>
+          <button class="btn-icon" @click="closeModal" title="关闭">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>
+          </button>
+        </header>
 
-        <div class="lp-modal-body">
-          <!-- 组名称 -->
-          <div class="lp-form-group">
-            <label class="lp-label">服务组名称</label>
-            <input
-              v-model="formName"
-              type="text"
-              class="lp-input"
-              placeholder="例如：PHP 开发环境"
-              :disabled="!!editingGroup"
-            />
-          </div>
+        <div class="lp-modal-body scroll-slim">
+          <label class="lp-field">
+            <span class="lp-label">服务组名称</span>
+            <input v-model="formName" type="text" class="text-field" placeholder="例如：PHP 开发环境" :disabled="!!editingGroup" />
+          </label>
 
-          <!-- 搜索和筛选 -->
           <div class="lp-modal-search">
-            <input
-              v-model="modalSearch"
-              type="text"
-              class="lp-input"
-              placeholder="搜索服务或容器..."
-            />
-            <div class="lp-filter-tabs">
-              <button 
-                :class="{ active: modalFilter === 'all' }" 
-                @click="modalFilter = 'all'"
-              >全部</button>
-              <button 
-                :class="{ active: modalFilter === 'brew' }" 
-                @click="modalFilter = 'brew'"
-              >🍺 Brew 服务</button>
-              <button 
-                :class="{ active: modalFilter === 'docker' }" 
-                @click="modalFilter = 'docker'"
-              >🐳 Docker 容器</button>
+            <div class="search-field">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input v-model="modalSearch" type="text" placeholder="搜索服务或容器..." />
+            </div>
+            <div class="seg">
+              <button :class="{ active: modalFilter === 'all' }" @click="modalFilter = 'all'">全部</button>
+              <button :class="{ active: modalFilter === 'brew' }" @click="modalFilter = 'brew'">Brew 服务</button>
+              <button :class="{ active: modalFilter === 'docker' }" @click="modalFilter = 'docker'">Docker 容器</button>
             </div>
           </div>
 
-          <!-- Brew 服务列表 -->
+          <!-- Brew 服务 -->
           <div v-if="modalFilter !== 'docker'" class="lp-check-section">
-            <div class="lp-section-title">
-              Brew 服务
-              <span class="lp-selected-count">{{ selectedBrew.length }} 已选</span>
+            <div class="lp-section-head">
+              <span>Brew 服务</span>
+              <span class="lp-count">{{ selectedBrew.length }} 已选</span>
             </div>
-            <div v-if="filteredBrewServices().length === 0" class="lp-no-results">
-              无匹配服务
-            </div>
-            <label 
-              v-for="s in filteredBrewServices()" 
+            <div v-if="filteredBrewServices().length === 0" class="lp-no-result">无匹配服务</div>
+            <label
+              v-for="s in filteredBrewServices()"
               :key="'brew-' + s.name"
-              class="lp-check-item"
+              class="lp-check"
               :class="{ checked: isBrewSelected(s.name) }"
             >
-              <input 
-                type="checkbox" 
-                :checked="isBrewSelected(s.name)"
-                @change="toggleBrew(s.name)"
-              />
+              <input type="checkbox" :checked="isBrewSelected(s.name)" @change="toggleBrew(s.name)" />
               <span class="lp-check-name">{{ s.name }}</span>
-              <span class="lp-check-status" :class="s.status">{{ brewStatusLabel(s.status) }}</span>
+              <span class="pill" :class="s.status === 'started' ? 'running' : 'stopped'">{{ brewStatusLabel(s.status) }}</span>
             </label>
           </div>
 
-          <!-- Docker 容器列表 -->
+          <!-- Docker 容器 -->
           <div v-if="modalFilter !== 'brew'" class="lp-check-section">
-            <div class="lp-section-title">
-              Docker 容器
-              <span class="lp-selected-count">{{ selectedDocker.length }} 已选</span>
+            <div class="lp-section-head">
+              <span>Docker 容器</span>
+              <span class="lp-count">{{ selectedDocker.length }} 已选</span>
             </div>
-            <div v-if="filteredDockerContainers().length === 0" class="lp-no-results">
+            <div v-if="filteredDockerContainers().length === 0" class="lp-no-result">
               {{ availableServices.docker_containers?.length === 0 ? '无容器，请确保 Docker 已启动' : '无匹配容器' }}
             </div>
             <label
               v-for="c in filteredDockerContainers()"
               :key="'docker-' + c.id"
-              class="lp-check-item"
+              class="lp-check"
               :class="{ checked: isDockerSelected(c.name) }"
             >
-              <input
-                type="checkbox"
-                :checked="isDockerSelected(c.name)"
-                @change="toggleDocker(c.name)"
-              />
+              <input type="checkbox" :checked="isDockerSelected(c.name)" @change="toggleDocker(c.name)" />
               <span class="lp-check-name">{{ c.name }}</span>
               <span class="lp-check-meta">{{ c.image }}</span>
-              <span class="lp-check-status" :class="c.state">{{ containerStateLabel(c.state) }}</span>
+              <span class="pill" :class="c.state === 'running' ? 'running' : (c.state === 'paused' ? 'paused' : 'stopped')">{{ containerStateLabel(c.state) }}</span>
             </label>
           </div>
         </div>
 
-        <div class="lp-modal-footer">
-          <button class="lp-cancel-btn" @click="closeModal">取消</button>
-          <button class="lp-save-btn" :disabled="saving" @click="handleSave">
-            <span v-if="saving" class="btn-spinner"></span>
+        <footer class="lp-modal-foot">
+          <button class="btn btn-ghost" @click="closeModal">取消</button>
+          <button class="btn btn-primary" :disabled="saving" @click="handleSave">
+            <span v-if="saving" class="spinner"></span>
             {{ saving ? '保存中...' : '保存' }}
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   </div>
 </template>
 
+
 <style scoped>
 .launchpad {
-  margin-top: 32px;
+  margin-top: 6px;
 }
 
-.launchpad-header {
+.lp-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
-.launchpad-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+.lp-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px;
+  color: var(--text-3);
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-m);
 }
 
-.add-group-btn {
-  padding: 8px 16px;
-  background: rgba(0, 122, 255, 0.2);
-  border: 1px solid rgba(0, 122, 255, 0.3);
-  border-radius: 8px;
-  color: #007AFF;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.add-group-btn:hover {
-  background: rgba(0, 122, 255, 0.3);
-}
-
-.lp-loading,
-.lp-empty {
-  padding: 24px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.4);
-  font-size: 0.875rem;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 8px;
-}
+.lp-empty { padding: 34px 20px; }
 
 .lp-groups {
   display: flex;
@@ -604,569 +540,280 @@ onMounted(() => {
   gap: 10px;
 }
 
-.lp-group-card {
+/* 服务组卡片：状态色左缘 */
+.lp-group {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 14px 18px;
-  transition: all 0.2s;
+  gap: 16px;
+  padding: 15px 18px 15px 20px;
+  overflow: hidden;
 }
-
-.lp-group-card:hover {
-  background: rgba(255, 255, 255, 0.08);
+.lp-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
 }
+.lp-group.running::before { background: var(--success); box-shadow: 0 0 12px rgba(48, 209, 88, 0.55); }
+.lp-group.partial::before { background: var(--warning); box-shadow: 0 0 12px rgba(255, 159, 10, 0.5); }
+.lp-group.stopped::before,
+.lp-group.unknown::before { background: rgba(142, 150, 170, 0.4); }
 
-.lp-group-card.running {
-  border-left: 3px solid #34C759;
-}
-
-.lp-group-card.partial {
-  border-left: 3px solid #FF9500;
-}
-
-.lp-group-card.stopped {
-  border-left: 3px solid rgba(142, 142, 147, 0.3);
-}
-
-.lp-group-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.lp-group-name-row {
+.lp-group-info { flex: 1; min-width: 0; }
+.lp-name-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
-
 .lp-group-name {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
-
-.lp-status-badge {
-  font-size: 0.7rem;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-weight: 500;
-}
-
-.lp-status-badge.running {
-  background: rgba(52, 199, 89, 0.15);
-  color: #34C759;
-}
-
-.lp-status-badge.partial {
-  background: rgba(255, 149, 0, 0.15);
-  color: #FF9500;
-}
-
-.lp-status-badge.stopped {
-  background: rgba(142, 142, 147, 0.2);
-  color: #8E8E93;
-}
-
-.lp-status-badge.unknown {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.lp-group-meta {
+.lp-meta {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
-
-.lp-meta-tag {
-  font-size: 0.75rem;
-  padding: 2px 8px;
-  border-radius: 6px;
+.lp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2.5px 9px;
+  border-radius: 999px;
 }
+.lp-tag.brew { background: var(--warning-soft); color: var(--warning); }
+.lp-tag.docker { background: var(--info-soft); color: var(--info); }
 
-.lp-meta-tag.brew {
-  background: rgba(255, 149, 0, 0.15);
-  color: #FF9500;
-}
-
-.lp-meta-tag.docker {
-  background: rgba(0, 122, 255, 0.15);
-  color: #007AFF;
-}
-
-.lp-group-actions {
+.lp-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex-shrink: 0;
 }
+.lp-actions .btn { height: 30px; padding: 0 13px; font-size: 12px; }
 
-.lp-launch-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #34C759, #30B350);
-  border: none;
-  border-radius: 8px;
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
+.lp-restart {
+  background: var(--warning-soft);
+  border-color: rgba(255, 159, 10, 0.26);
+  color: var(--warning);
 }
+.lp-restart:hover:not(:disabled) { background: rgba(255, 159, 10, 0.26); }
 
-.lp-launch-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(52, 199, 89, 0.3);
-}
-
-.lp-launch-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.lp-stop-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: rgba(255, 59, 48, 0.15);
-  border: 1px solid rgba(255, 59, 48, 0.25);
-  border-radius: 8px;
-  color: #FF3B30;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.lp-stop-btn:hover:not(:disabled) {
-  background: rgba(255, 59, 48, 0.25);
-  transform: translateY(-1px);
-}
-
-.lp-stop-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.lp-restart-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: rgba(255, 149, 0, 0.15);
-  border: 1px solid rgba(255, 149, 0, 0.25);
-  border-radius: 8px;
-  color: #FF9500;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.lp-restart-btn:hover:not(:disabled) {
-  background: rgba(255, 149, 0, 0.25);
-  transform: translateY(-1px);
-}
-
-.lp-restart-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.lp-edit-btn,
-.lp-delete-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.35);
-  transition: all 0.15s ease;
-}
-
-.lp-edit-btn:hover {
-  color: #007AFF;
-  background: rgba(0, 122, 255, 0.1);
-}
-
-.lp-delete-btn:hover {
-  color: #FF3B30;
-  background: rgba(255, 59, 48, 0.1);
-}
-
-.lp-delete-btn.confirming {
+.lp-delete.confirming {
   width: auto;
-  padding: 0 8px;
-  gap: 3px;
-  color: #FF3B30;
-  background: rgba(255, 59, 48, 0.12);
-  border: 1px solid rgba(255, 59, 48, 0.2);
+  padding: 0 9px;
+  gap: 4px;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
+.lp-confirm-text { font-size: 11px; font-weight: 700; }
 
-.lp-delete-confirm-text {
-  font-size: 0.7rem;
-  font-weight: 500;
-}
-
-/* 启动结果 */
+/* 结果面板 */
 .lp-results {
-  margin-top: 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  margin-top: 14px;
   overflow: hidden;
 }
-
-.lp-results-header {
+.lp-results-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border-1);
 }
-
-.lp-results-close {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-
-.lp-result-item {
+.lp-result {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  font-size: 0.85rem;
+  font-size: 12.5px;
 }
-
-.lp-result-item.success {
-  color: rgba(255, 255, 255, 0.8);
+.lp-result + .lp-result { border-top: 1px solid rgba(148, 180, 255, 0.05); }
+.r-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
-
-.lp-result-item.fail {
-  color: #FF3B30;
+.lp-result.ok .r-ico { background: var(--success-soft); color: var(--success); }
+.lp-result.fail .r-ico { background: var(--danger-soft); color: var(--danger); }
+.lp-result.fail .r-name, .lp-result.fail .r-msg { color: var(--danger); }
+.r-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  min-width: 110px;
+  color: var(--text-1);
 }
-
-.lp-result-icon {
-  width: 16px;
-  text-align: center;
-}
-
-.lp-result-type {
-  font-size: 0.9rem;
-}
-
-.lp-result-name {
-  font-family: 'Monaco', 'Menlo', monospace;
-  font-size: 0.8rem;
-  min-width: 100px;
-}
-
-.lp-result-msg {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.8rem;
-}
+.r-msg { color: var(--text-3); font-size: 12px; }
 
 /* Modal */
 .lp-modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
+  inset: 0;
+  background: rgba(2, 5, 14, 0.55);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  backdrop-filter: blur(4px);
 }
-
 .lp-modal {
-  background: #1C1C1E;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
   width: 600px;
-  max-height: 80vh;
+  max-width: 92%;
+  max-height: 82vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-pop);
 }
-
-.lp-modal-header {
+.lp-modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-1);
 }
-
-.lp-modal-header h4 {
+.lp-modal-head h4 {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
-
-.lp-modal-close {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  font-size: 1rem;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-
-.lp-modal-close:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
 .lp-modal-body {
   flex: 1;
   overflow-y: auto;
   padding: 16px 20px;
+  min-height: 0;
 }
-
-.lp-modal-body::-webkit-scrollbar {
-  width: 4px;
-}
-
-.lp-modal-body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-}
-
-.lp-modal-footer {
+.lp-modal-foot {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--border-1);
 }
 
-.lp-form-group {
-  margin-bottom: 14px;
-}
-
+.lp-field { display: block; margin-bottom: 14px; }
 .lp-label {
   display: block;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
   margin-bottom: 6px;
-}
-
-.lp-input {
-  width: 100%;
-  padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  color: #fff;
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.lp-input:focus {
-  border-color: rgba(0, 122, 255, 0.4);
 }
 
 .lp-modal-search {
   display: flex;
   gap: 10px;
-  margin-bottom: 16px;
   align-items: center;
+  margin-bottom: 16px;
 }
+.lp-modal-search .search-field { flex: 1; }
 
-.lp-modal-search .lp-input {
-  flex: 1;
-  margin-bottom: 0;
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(8, 16, 32, 0.55);
+  border: 1px solid var(--border-1);
+  border-radius: 9px;
+  flex-shrink: 0;
 }
-
-.lp-filter-tabs {
-  display: flex;
-  gap: 4px;
-}
-
-.lp-filter-tabs button {
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.75rem;
+.seg button {
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--dur) var(--ease);
   white-space: nowrap;
 }
-
-.lp-filter-tabs button:hover {
+.seg button:hover { color: var(--text-1); }
+.seg button.active {
+  background: linear-gradient(135deg, rgba(10, 132, 255, 0.30), rgba(125, 92, 255, 0.28));
   color: #fff;
 }
 
-.lp-filter-tabs button.active {
-  background: rgba(0, 122, 255, 0.2);
-  border-color: rgba(0, 122, 255, 0.3);
-  color: #007AFF;
-}
-
-.lp-check-section {
-  margin-bottom: 16px;
-}
-
-.lp-section-title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 8px;
+.lp-check-section { margin-bottom: 16px; }
+.lp-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-2);
+  margin-bottom: 8px;
 }
-
-.lp-selected-count {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.4);
+.lp-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: rgba(148, 180, 255, 0.08);
+  padding: 2px 9px;
+  border-radius: 999px;
 }
-
-.lp-no-results {
+.lp-no-result {
   padding: 16px;
   text-align: center;
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 0.8rem;
+  color: var(--text-3);
+  font-size: 12px;
 }
-
-.lp-check-item {
+.lp-check {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 6px;
+  padding: 8px 11px;
+  border-radius: 9px;
   cursor: pointer;
-  transition: background 0.15s;
+  border: 1px solid transparent;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
 }
-
-.lp-check-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+.lp-check:hover { background: var(--surface-hover); }
+.lp-check.checked {
+  background: rgba(10, 132, 255, 0.10);
+  border-color: rgba(10, 132, 255, 0.28);
 }
-
-.lp-check-item.checked {
-  background: rgba(0, 122, 255, 0.08);
-}
-
-.lp-check-item input[type="checkbox"] {
-  accent-color: #007AFF;
+.lp-check input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 15px;
+  height: 15px;
   cursor: pointer;
-  width: 16px;
-  height: 16px;
+  flex-shrink: 0;
 }
-
 .lp-check-name {
   flex: 1;
-  font-size: 0.85rem;
-  font-family: 'Monaco', 'Menlo', monospace;
-  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
 .lp-check-meta {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.4);
-  max-width: 160px;
+  font-size: 11px;
+  color: var(--text-3);
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.lp-check-status {
-  font-size: 0.7rem;
-  padding: 2px 8px;
-  border-radius: 4px;
-  min-width: 52px;
-  text-align: center;
+@media (max-width: 1180px) {
+  .lp-modal-search { flex-direction: column; align-items: stretch; }
+  .lp-group { flex-wrap: wrap; }
+  .lp-actions { justify-content: flex-end; flex-wrap: wrap; }
 }
 
-.lp-check-status.started,
-.lp-check-status.running {
-  background: rgba(52, 199, 89, 0.15);
-  color: #34C759;
-}
-
-.lp-check-status.stopped,
-.lp-check-status.exited {
-  background: rgba(142, 142, 147, 0.2);
-  color: #8E8E93;
-}
-
-.lp-check-status.paused {
-  background: rgba(255, 149, 0, 0.15);
-  color: #FF9500;
-}
-
-.lp-modal-footer button {
-  padding: 9px 22px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.lp-cancel-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.lp-cancel-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.lp-save-btn {
-  background: #007AFF;
-  border: none;
-  color: #fff;
-}
-
-.lp-save-btn:hover:not(:disabled) {
-  background: #0066D6;
-}
-
-.lp-save-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Spinner */
-.btn-spinner {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid transparent;
-  border-top-color: currentColor;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
 </style>

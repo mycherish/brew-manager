@@ -1,8 +1,21 @@
 <template>
   <transition name="dialog-fade">
     <div v-if="show" class="confirm-overlay" @click.self="$emit('cancel')">
-      <div class="confirm-dialog">
-        <div class="confirm-icon">{{ type === 'danger' ? '⚠️' : 'ℹ️' }}</div>
+      <div class="confirm-dialog glass-panel">
+        <span class="confirm-icon" :class="type">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <template v-if="type === 'danger'">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </template>
+            <template v-else>
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 16v-4"/>
+              <path d="M12 8h.01"/>
+            </template>
+          </svg>
+        </span>
         <h3 class="confirm-title">{{ title }}</h3>
         <p class="confirm-message">{{ message }}</p>
         <p v-if="extra" class="confirm-extra">{{ extra }}</p>
@@ -11,9 +24,8 @@
           <span>{{ checkboxLabel }}</span>
         </label>
         <div class="confirm-actions">
-          <button class="mac-btn btn-cancel" @click="$emit('cancel')">{{ cancelText }}</button>
-          <button class="mac-btn"
-            :class="type === 'danger' ? 'btn-danger' : 'btn-confirm'"
+          <button class="btn btn-ghost" @click="$emit('cancel')">{{ cancelText }}</button>
+          <button class="btn" :class="type === 'danger' ? 'btn-danger' : 'btn-primary'"
             @click="$emit('confirm', checkboxValue)" :disabled="confirmDisabled">
             {{ confirmText }}
           </button>
@@ -43,8 +55,8 @@ defineEmits(['confirm', 'cancel'])
 
 const checkboxValue = ref(false)
 
-// 重置 checkbox 当弹窗打开/关闭时
-watch(() => props.show, (val) => {
+// 弹窗开合时重置复选框
+watch(() => props.show, () => {
   checkboxValue.value = false
 })
 </script>
@@ -53,8 +65,8 @@ watch(() => props.show, (val) => {
 .confirm-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(2, 5, 14, 0.55);
+  backdrop-filter: blur(6px);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -62,61 +74,78 @@ watch(() => props.show, (val) => {
 }
 
 .confirm-dialog {
-  background: rgba(40, 40, 40, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  padding: 28px;
-  max-width: 460px;
-  width: 90%;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  width: 88%;
+  max-width: 440px;
+  padding: 26px 26px 22px;
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-pop);
 }
 
 .confirm-icon {
-  font-size: 2rem;
-  text-align: center;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+}
+.confirm-icon.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px rgba(255, 69, 58, 0.3);
+}
+.confirm-icon.info {
+  background: var(--info-soft);
+  color: var(--info);
+  box-shadow: inset 0 0 0 1px rgba(50, 173, 230, 0.3);
 }
 
 .confirm-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
   text-align: center;
-  color: #fff;
+  color: var(--text-1);
+  margin: 0 0 10px;
 }
 
 .confirm-message {
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.7);
-  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: center;
   white-space: pre-line;
-  line-height: 1.5;
+  line-height: 1.6;
+  margin: 0 0 14px;
 }
 
 .confirm-extra {
-  font-size: 0.8rem;
-  color: #FF9F0A;
-  background: rgba(255, 159, 10, 0.1);
-  padding: 10px;
-  border-radius: 8px;
-  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border: 1px solid rgba(255, 159, 10, 0.2);
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 14px;
   white-space: pre-line;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .confirm-checkbox {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-bottom: 20px;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 18px;
+  font-size: 12px;
+  color: var(--text-2);
   cursor: pointer;
   user-select: none;
 }
-
 .confirm-checkbox input[type="checkbox"] {
-  accent-color: #0A84FF;
+  accent-color: var(--primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
 }
 
 .confirm-actions {
@@ -125,68 +154,18 @@ watch(() => props.show, (val) => {
   gap: 10px;
 }
 
-.btn-cancel {
-  color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* confirm 按钮禁用态 */
-.mac-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
-
-.btn-danger {
-  color: #FF453A;
-  background: rgba(255, 69, 58, 0.15);
-  border: 1px solid rgba(255, 69, 58, 0.2);
-}
-
-.btn-danger:hover {
-  background: #A62A24;
-  color: #fff;
-}
-
-.btn-confirm {
-  color: #30D158;
-  background: rgba(48, 209, 88, 0.15);
-  border: 1px solid rgba(48, 209, 88, 0.2);
-}
-
-.btn-confirm:hover {
-  background: #238A4A;
-  color: #fff;
-}
-
-/* Transition */
+/* 过渡 */
 .dialog-fade-enter-active,
-.dialog-fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-
+.dialog-fade-leave-active { transition: opacity 0.24s var(--ease); }
 .dialog-fade-enter-active .confirm-dialog,
 .dialog-fade-leave-active .confirm-dialog {
-  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.25s ease;
+  transition: transform 0.24s var(--ease), opacity 0.24s var(--ease);
 }
-
 .dialog-fade-enter-from,
-.dialog-fade-leave-to {
-  opacity: 0;
-}
-
-.dialog-fade-enter-from .confirm-dialog {
-  opacity: 0;
-  transform: scale(0.95);
-}
-
+.dialog-fade-leave-to { opacity: 0; }
+.dialog-fade-enter-from .confirm-dialog,
 .dialog-fade-leave-to .confirm-dialog {
   opacity: 0;
-  transform: scale(0.95);
+  transform: scale(0.95) translateY(6px);
 }
 </style>

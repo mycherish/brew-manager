@@ -373,7 +373,7 @@ export function useBrew() {
       if (depResult.success && depResult.data) {
         const revDeps = depResult.data.reverseDependencies || depResult.data.ReverseDependencies || []
         if (revDeps.length > 0) {
-          confirmDialog.extra = '⚠️ 以下已安装的包依赖此包，卸载可能影响它们：\n' + revDeps.join(', ')
+          confirmDialog.extra = '以下已安装的包依赖此包，卸载可能影响它们：\n' + revDeps.join(', ')
         } else {
           confirmDialog.extra = ''
         }

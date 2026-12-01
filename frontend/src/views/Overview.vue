@@ -1,35 +1,37 @@
 <script setup>
 /**
- * Overview 组件 - 概览页面
- * 显示系统统计数据和最近安装的软件
+ * Overview — 概览页：统计 + 服务组 + 最近安装
  */
 import { computed } from 'vue'
+import BaseIcon from '../components/BaseIcon.vue'
 import LaunchPad from './LaunchPad.vue'
 
 const props = defineProps({
-  // Homebrew 数据
-  data: {
-    type: Object,
-    required: true
-  },
-  // 是否正在处理中
-  isProcessing: {
-    type: Boolean,
-    default: false
-  }
+  data: { type: Object, required: true },
+  dockerCount: { type: Number, default: 0 },
+  isProcessing: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['show-toast'])
 
-// 计算统计数据
+// 统计数据（全部来自真实数据）
 const stats = computed(() => ({
   formulae: props.data.formulae?.length || 0,
   casks: props.data.casks?.length || 0,
   taps: props.data.taps?.length || 0,
+  docker: props.dockerCount || 0,
   total: (props.data.formulae?.length || 0) + (props.data.casks?.length || 0)
 }))
 
-// 最近安装的软件（取前5个）
+const statCards = computed(() => [
+  { key: 'total', label: '已安装软件', value: stats.value.total, icon: 'package', accent: 'amber' },
+  { key: 'formulae', label: '命令行工具', value: stats.value.formulae, icon: 'terminal', accent: 'blue' },
+  { key: 'casks', label: 'GUI 应用', value: stats.value.casks, icon: 'apps', accent: 'purple' },
+  { key: 'taps', label: 'Taps 源', value: stats.value.taps, icon: 'tap', accent: 'cyan' },
+  { key: 'docker', label: 'Docker 容器', value: stats.value.docker, icon: 'docker', accent: 'electric' }
+])
+
+// 最近安装的软件（列表前 5 个）
 const recentItems = computed(() => {
   const all = [
     ...(props.data.formulae || []).map(f => ({ ...f, type: 'formula' })),
@@ -41,201 +43,195 @@ const recentItems = computed(() => {
 
 <template>
   <div class="overview-page">
-    <h2 class="page-title">概览</h2>
-    
-    <!-- 统计卡片 -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">📦</div>
-        <div class="stat-info">
-          <div class="stat-value">{{ stats.total }}</div>
-          <div class="stat-label">已安装软件</div>
-        </div>
+    <!-- 欢迎横幅 -->
+    <section class="hero glass-panel">
+      <div class="hero-aurora" aria-hidden="true"></div>
+      <div class="hero-body">
+        <h2 class="hero-title">Brew Manager</h2>
+        <p class="hero-desc">一站式管理 Homebrew 软件包、后台服务与 Docker 容器</p>
       </div>
-      
-      <div class="stat-card">
-        <div class="stat-icon">💻</div>
-        <div class="stat-info">
-          <div class="stat-value">{{ stats.formulae }}</div>
-          <div class="stat-label">命令行工具</div>
-        </div>
-      </div>
-      
-      <div class="stat-card">
-        <div class="stat-icon">🖥️</div>
-        <div class="stat-info">
-          <div class="stat-value">{{ stats.casks }}</div>
-          <div class="stat-label">GUI 应用</div>
-        </div>
-      </div>
-      
-      <div class="stat-card">
-        <div class="stat-icon">🔗</div>
-        <div class="stat-info">
-          <div class="stat-value">{{ stats.taps }}</div>
-          <div class="stat-label">Taps 源</div>
-        </div>
-      </div>
-    </div>
+      <img class="hero-logo" src="../assets/images/logo.png" width="46" height="46" alt="" />
+    </section>
 
-    <!-- 一键启动面板 -->
-    <LaunchPad @show-toast="({ msg, type }) => emit('show-toast', { msg, type })" />
+    <!-- 统计卡片 -->
+    <section class="stats-grid">
+      <div v-for="card in statCards" :key="card.key" class="stat-card glass-card" :class="'accent-' + card.accent">
+        <span class="stat-icon"><BaseIcon :name="card.icon" :size="19" /></span>
+        <div class="stat-info">
+          <div class="stat-value">{{ card.value }}</div>
+          <div class="stat-label">{{ card.label }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 服务组面板 -->
+    <LaunchPad @show-toast="(payload) => emit('show-toast', payload)" />
 
     <!-- 最近安装 -->
-    <div class="recent-section" v-if="recentItems.length > 0">
-      <h3>已安装软件</h3>
+    <section v-if="recentItems.length > 0" class="recent-section">
+      <div class="section-label"><span class="sl-accent"></span>已安装软件</div>
       <div class="recent-list">
-        <div v-for="item in recentItems" :key="item.name" class="recent-item">
-          <span class="item-type" :class="item.type">{{ item.type === 'formula' ? '💻' : '🖥️' }}</span>
-          <span class="item-name">{{ item.name }}</span>
-          <span class="item-version">{{ item.version }}</span>
+        <div v-for="item in recentItems" :key="item.type + '-' + item.name" class="recent-item glass-card">
+          <span class="recent-type" :class="item.type">
+            <BaseIcon :name="item.type === 'formula' ? 'terminal' : 'apps'" :size="13" />
+          </span>
+          <span class="recent-name">{{ item.name }}</span>
+          <span class="recent-version">{{ item.version }}</span>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .overview-page {
-  padding: 20px;
-  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 10px;
 }
 
-.page-title {
-  margin: 0 0 24px 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+/* 欢迎横幅 */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 28px;
+  border-radius: var(--radius-xl);
+}
+.hero-aurora {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(420px 180px at 12% 0%, rgba(125, 92, 255, 0.30), transparent 65%),
+    radial-gradient(520px 220px at 88% 100%, rgba(10, 132, 255, 0.26), transparent 62%);
+  pointer-events: none;
+}
+.hero-body { position: relative; }
+.hero-title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  background: linear-gradient(120deg, #FFFFFF 30%, #9DC1FF 70%, #B9A8FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-desc {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.hero-logo {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%) rotate(0deg);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(10, 132, 255, 0.4);
+  opacity: 0.95;
 }
 
+/* 统计卡片 */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
 }
-
 .stat-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 20px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  transition: all 0.2s ease;
+  gap: 13px;
+  padding: 16px 17px;
+  position: relative;
+  overflow: hidden;
 }
-
-.stat-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-2px);
+.stat-card::after {
+  content: "";
+  position: absolute;
+  right: -22px;
+  top: -22px;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  opacity: 0.16;
+  background: currentColor;
+  color: var(--text-3);
 }
+.stat-card.accent-amber::after { color: var(--warning); }
+.stat-card.accent-blue::after { color: var(--primary); }
+.stat-card.accent-purple::after { color: var(--secondary); }
+.stat-card.accent-cyan::after { color: var(--info); }
+.stat-card.accent-electric::after { color: #00C7FF; }
 
 .stat-icon {
-  font-size: 2rem;
-  opacity: 0.9;
-}
-
-.stat-info {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1;
-  margin-bottom: 4px;
-}
-
-.stat-label {
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.quick-actions {
-  margin-bottom: 32px;
-}
-
-.quick-actions h3 {
-  margin: 0 0 16px 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.action-buttons {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.action-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
-  background: rgba(0, 122, 255, 0.2);
-  border: 1px solid rgba(0, 122, 255, 0.3);
-  border-radius: 8px;
-  color: #fff;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.accent-amber .stat-icon { background: var(--warning-soft); color: var(--warning); }
+.accent-blue .stat-icon { background: var(--primary-soft); color: #7CB8FF; }
+.accent-purple .stat-icon { background: var(--secondary-soft); color: #B9A8FF; }
+.accent-cyan .stat-icon { background: var(--info-soft); color: var(--info); }
+.accent-electric .stat-icon { background: rgba(0, 199, 255, 0.14); color: #00C7FF; }
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+}
+.stat-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 2px;
 }
 
-.action-btn:hover:not(:disabled) {
-  background: rgba(0, 122, 255, 0.3);
-  transform: translateY(-1px);
-}
-
-.action-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-icon {
-  font-size: 1rem;
-}
-
-.recent-section h3 {
-  margin: 0 0 16px 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-}
-
+/* 最近安装 */
 .recent-list {
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
 .recent-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 11px 15px;
+}
+.recent-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
-  transition: all 0.2s ease;
+  flex-shrink: 0;
 }
-
-.recent-item:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.item-type {
-  font-size: 1.125rem;
-}
-
-.item-name {
+.recent-type.formula { background: var(--primary-soft); color: #7CB8FF; }
+.recent-type.cask { background: var(--secondary-soft); color: #B9A8FF; }
+.recent-name {
   flex: 1;
-  font-weight: 500;
-  font-family: 'Monaco', 'Menlo', monospace;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text-1);
+}
+.recent-version {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-3);
 }
 
-.item-version {
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.5);
+@media (max-width: 1180px) {
+  .stats-grid { grid-template-columns: repeat(6, 1fr); }
+  .stat-card { grid-column: span 2; }
+  .stat-card:nth-child(4) { grid-column: 2 / span 2; }
+  .stat-card:nth-child(5) { grid-column: 4 / span 2; }
 }
 </style>

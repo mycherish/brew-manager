@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import BaseIcon from '../components/BaseIcon.vue'
 import ItemCard from '../components/ItemCard.vue'
 
 const props = defineProps({
@@ -16,14 +17,28 @@ const props = defineProps({
 const emit = defineEmits(['action', 'restart', 'uninstall'])
 
 const localSearch = ref('')
+const listFilter = ref('all')
 
 const filteredCasks = computed(() => {
   if (!localSearch.value) return props.casks
   const query = localSearch.value.toLowerCase()
-  return props.casks.filter(cask => 
+  return props.casks.filter(cask =>
     cask.name.toLowerCase().includes(query)
   )
 })
+
+// 纯 UI 层筛选：全部 / 异常（不改变业务数据）
+const visibleCasks = computed(() => {
+  if (listFilter.value === 'abnormal') {
+    return filteredCasks.value.filter(c => c.abnormal)
+  }
+  return filteredCasks.value
+})
+
+const filterOptions = [
+  { id: 'all', label: '全部' },
+  { id: 'abnormal', label: '异常' }
+]
 
 function handleAction(item) {
   emit('action', item)
@@ -40,26 +55,34 @@ function handleUninstall(item) {
 
 <template>
   <div class="gui-apps-page">
-    <div class="page-header">
-      <h2 class="page-title">GUI 应用</h2>
-      <span class="count-badge">{{ filteredCasks.length }} 个应用</span>
+    <div class="page-head">
+      <div class="page-heading">
+        <h2 class="pt">GUI 应用</h2>
+        <p class="pd">通过 Homebrew Cask 安装的图形应用</p>
+      </div>
+      <span class="count-pill">{{ visibleCasks.length }} 个应用</span>
     </div>
-    
-    <!-- 本地搜索 -->
-    <div class="local-search">
-      <span class="search-icon">🔍</span>
-      <input 
-        v-model="localSearch" 
-        type="text" 
-        placeholder="搜索已安装的应用..." 
-        class="search-input"
-      />
+
+    <!-- 工具栏：搜索 + 筛选 -->
+    <div class="toolbar-row">
+      <div class="search-field">
+        <BaseIcon name="search" :size="15" />
+        <input v-model="localSearch" type="text" placeholder="搜索已安装的应用..." />
+      </div>
+      <div class="seg">
+        <button
+          v-for="opt in filterOptions"
+          :key="opt.id"
+          :class="{ active: listFilter === opt.id }"
+          @click="listFilter = opt.id"
+        >{{ opt.label }}</button>
+      </div>
     </div>
 
     <!-- 应用列表 -->
-    <div class="apps-list">
+    <div class="apps-list scroll-slim">
       <ItemCard
-        v-for="item in filteredCasks"
+        v-for="item in visibleCasks"
         :key="item.name"
         type="cask"
         :item="item"
@@ -68,9 +91,9 @@ function handleUninstall(item) {
         @restart="handleRestart"
         @uninstall="handleUninstall"
       />
-      
-      <div v-if="filteredCasks.length === 0" class="empty-state">
-        <div class="empty-icon">🖥️</div>
+
+      <div v-if="visibleCasks.length === 0" class="empty-block">
+        <span class="eb-icon"><BaseIcon name="apps" :size="26" /></span>
         <p v-if="casks.length === 0">暂无安装的 GUI 应用</p>
         <p v-else>未找到匹配的应用</p>
       </div>
@@ -80,94 +103,60 @@ function handleUninstall(item) {
 
 <style scoped>
 .gui-apps-page {
-  padding: 20px;
-  color: #fff;
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.page-header {
+.page-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
+.page-head .count-pill { margin-top: 6px; }
 
-.page-title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.count-badge {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.local-search {
+.toolbar-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 10px 16px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
+.toolbar-row .search-field { flex: 1; max-width: 380px; }
 
-.search-icon {
-  font-size: 1rem;
-  opacity: 0.6;
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(8, 16, 32, 0.5);
+  border: 1px solid var(--border-1);
+  border-radius: 10px;
 }
-
-.search-input {
-  flex: 1;
+.seg button {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
   background: transparent;
   border: none;
-  color: #fff;
-  font-size: 0.875rem;
-  outline: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
 }
-
-.search-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+.seg button:hover { color: var(--text-1); }
+.seg button.active {
+  background: linear-gradient(135deg, rgba(10, 132, 255, 0.30), rgba(125, 92, 255, 0.28));
+  color: #fff;
 }
 
 .apps-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.apps-list::-webkit-scrollbar {
-  width: 5px;
-}
-
-.apps-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 16px;
-  opacity: 0.5;
-}
-
-.empty-state p {
-  margin: 0;
-  font-size: 0.875rem;
+  padding-right: 4px;
+  padding-bottom: 6px;
 }
 </style>
