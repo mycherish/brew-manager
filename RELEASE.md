@@ -222,6 +222,7 @@ SHA256：`（粘贴 .sha256 里的值）`
 | tag 推不上去 | `git push` 不含 tag | `git push origin v1.6.0` |
 | 用户打开提示"应用已损坏" | 未签名 + 隔离属性 | README 中的 `xattr` 说明 |
 | `npm version` 报工作区不干净 | 有未提交改动 | 先提交功能代码，或加 `--force` |
+| CI 运行几秒就被 cancelled，提示 `configuration 'macos-14-arm64-...' is not supported` | 该 runner 标签在本仓库会解析到不支持的 arm64 配置 | 工作流固定使用 `macos-15-intel`（可同时构建 x86_64 与交叉编译 arm64） |
 
 ---
 
