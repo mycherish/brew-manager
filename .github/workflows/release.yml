@@ -18,16 +18,16 @@ jobs:
     # 用 Intel runner：既能原生构建 x86_64，也能交叉编译出 arm64 / universal
     runs-on: macos-15-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 安装 Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
 
       - name: 安装 Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -57,7 +57,7 @@ jobs:
           scripts/package-dmg.sh arm64     "${{ steps.ver.outputs.value }}" dist
 
       - name: 上传构建产物（Actions 归档）
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: brew-manager-${{ steps.ver.outputs.value }}
           path: |
@@ -78,7 +78,7 @@ jobs:
 
       - name: 创建 Release 并上传安装包
         if: steps.exists.outputs.found == 'false' && startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/*.dmg
