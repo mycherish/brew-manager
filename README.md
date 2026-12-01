@@ -5,7 +5,7 @@
 [![Wails](https://img.shields.io/badge/Built%20with-Wails-red.svg)](https://wails.io/)
 [![Vue](https://img.shields.io/badge/Frontend-Vue%203-brightgreen.svg)](https://vuejs.org/)
 [![Go](https://img.shields.io/badge/Backend-Go-blue.svg)](https://go.dev/)
-[![Platform](https://img.shields.io/badge/Platform-macOS%20(Apple%20Silicon)-lightgrey.svg)]()
+[![Platform](https://img.shields.io/badge/Platform-macOS%2011%2B%20(Universal)-lightgrey.svg)]()
 [![Release](https://img.shields.io/github/v/release/mycherish/brew-manager)](https://github.com/mycherish/brew-manager/releases)
 [![Stars](https://img.shields.io/github/stars/mycherish/brew-manager)](https://github.com/mycherish/brew-manager)
 
@@ -15,7 +15,7 @@
 
 ## ✨ 核心特性
 
-- 🖥️ **原生视觉体验**：采用 macOS Frameless 窗口设计，完美支持 **Vibrancy（毛玻璃）** 效果。
+- 🖥️ **Aurora Glass 视觉**：深海蓝渐变背景 + 玻璃拟态面板，统一的设计 Tokens、SVG 图标体系与动效节奏。
 - ⚡ **服务一键管理**：支持对 `brew services` 进行图形化操作（启动/停止/重启）。
 - 🔍 **丝滑搜索**：实时过滤海量软件清单，瞬间找到目标。
 - ⏱️ **智能刷新**：每 2 分钟自动刷新当前 tab 数据，底部进度条显示剩余时间。
@@ -24,6 +24,31 @@
 - 🐳 **Docker 容器管理**：查看、启动、停止 Docker 容器，实时监控容器状态。
 - 🚀 **LaunchPad 一键启动**：将 Brew 服务 + Docker 容器打包为服务组，批量启动/停止/重启。
 - 📊 **侧边栏统计**：实时显示 GUI 应用、命令行工具、Taps、Docker 容器数量。
+
+---
+
+## 🆕 v1.6.0 新功能
+
+### 🎨 Aurora Glass 全面重设计
+- 统一设计系统：色彩 / 圆角 / 阴影 / 动效 Tokens 集中在 `frontend/src/assets/main.css`
+- 侧边栏、页面标题、卡片、按钮、状态胶囊、搜索框、空状态全部按同一规范重绘
+- 深海蓝渐变 + 三团极光光斑背景，面板采用玻璃拟态（backdrop-filter）
+- 内置 SVG 图标组件 `BaseIcon`（20 个描边图标），全量替换 emoji 图标
+
+### 📊 概览页重构
+- 5 张统计卡：已安装软件 / 命令行工具 / GUI 应用 / Taps 源 / Docker 容器（接入真实容器数）
+- 服务组面板直接嵌入概览页，一屏即可批量启停
+- 移除底部「已安装软件」列表模块，页面更聚焦
+
+### 🔍 列表筛选与自适应
+- GUI 应用：新增「全部 / 异常」状态筛选
+- 命令行工具：新增「全部 / 运行中 / 已停止 / 异常」状态筛选
+- 窄窗口（< 1180px）统计卡自动 3+2 居中排布，服务组卡片保持横排不塌陷
+
+### 🐛 修复
+- Docker 容器卡片在定高列表中被压缩裁切
+- 次要文字对比度不足（提升至 WCAG AA）
+- 服务组卡片在窄窗口下按钮独占一行造成的空白
 
 ---
 
@@ -90,6 +115,8 @@
 | :--- | :--- | :--- | :--- |
 | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000844103.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000944841.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530001159764.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000716319.png) |
 
+> 上图截于 v1.5.0；v1.6.0 起界面已改为 Aurora Glass 深色玻璃拟态风格，实际以安装后为准。
+
 ---
 
 ## 🛠️ 技术栈
@@ -98,9 +125,9 @@
 | :--- | :--- |
 | **框架** | [Wails v2](https://wails.io/) (Go + WebView) |
 | **前端** | Vue 3 (Composition API) + Vite |
-| **样式** | CSS3 Glassmorphism + Native macOS Titlebar Inset |
+| **样式** | Aurora Glass 设计系统（Design Tokens + Glassmorphism）+ Native macOS Titlebar Inset |
 | **后端** | Go (执行 brew 命令) |
-| **平台** | macOS Apple Silicon (ARM64) |
+| **平台** | macOS 11+（提供 Universal 与 Apple Silicon 两种安装包） |
 
 ---
 
@@ -108,11 +135,11 @@
 
 ### 1. 前置要求
 确保你的 Mac 已安装：
-- [Go](https://go.dev/dl/) (1.20+)
+- [Go](https://go.dev/dl/) (1.24+)
 - [Node.js](https://nodejs.org/) & [NPM](https://www.npmjs.com/)
 - [Wails CLI](https://wails.io/docs/gettingstarted/installation)
 - [Homebrew](https://brew.sh/)
-- **Apple Silicon Mac** (M1/M2/M3/M4)
+- macOS 11+（Apple Silicon 或 Intel）
 
 ### 2. 开发模式
 ```bash
@@ -126,13 +153,27 @@ cd brew-manager
 wails dev
 ```
 
+### 3. 构建发布版
+
+```bash
+# 通用架构（Apple Silicon + Intel）
+wails build -platform darwin/universal -ldflags "-w -s" -trimpath
+
+# 或一键产出 DMG（含 ad-hoc 签名与 sha256）
+scripts/package-dmg.sh universal 1.6.0
+```
+
+从源码构建请使用 `wails build`：直接 `go build` 会因缺少 `UniformTypeIdentifiers` 框架而链接失败。
+
 ---
 
 ## 💾 安装与使用
 
 ### 下载安装
 
-1. 前往 [Releases](https://github.com/mycherish/brew-manager/releases) 页面下载最新的 `.dmg` 文件（仅支持 Apple Silicon）。
+1. 前往 [Releases](https://github.com/mycherish/brew-manager/releases) 页面，按机型下载：
+   - `Brew-Manager-v<版本>-universal.dmg` —— Apple Silicon 与 Intel 通用
+   - `Brew-Manager-v<版本>-arm64.dmg` —— 仅 Apple Silicon，体积更小
 2. 打开 `.dmg` 并将 `Brew-Manager.app` 拖入 **Applications** 文件夹。
 
 ### ⚠️ 解决“无法验证开发者”问题
@@ -161,9 +202,9 @@ wails dev
 
 ### 3. Tap 管理
 - 点击 **+ 添加 Tap** 添加第三方软件源
-- 点击 **🔄** 更新单个 Tap
+- 点击 **更新** 按钮更新单个 Tap
 - 点击 **更新所有** 批量更新所有 Taps
-- 点击 **🗑️** 移除第三方 Tap（官方 Tap 有保护）
+- 点击 **删除** 按钮移除第三方 Tap（官方 Tap 有保护）
 
 ### 4. 软件包搜索
 - 在 Taps 页面点击 **添加 Tap** 进入搜索模式
@@ -188,7 +229,7 @@ wails dev
 
 ## 🤝 贡献
 
-欢迎提交 Issue 和 Pull Request！
+欢迎提交 Issue 和 Pull Request！发布新版本的完整步骤见 [RELEASE.md](RELEASE.md)，CI 会自动跑构建与测试（见 `.github/workflows`）。
 
 1. Fork 本仓库
 2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)

@@ -2,6 +2,13 @@
   "$schema": "https://wails.io/schemas/config.v2.json",
   "name": "Brew-Manager",
   "outputfilename": "Brew-Manager",
+  "info": {
+    "companyName": "mycherish",
+    "productName": "Brew Manager",
+    "productVersion": "1.6.0",
+    "copyright": "Copyright (c) 2026 xuweidong. MIT License.",
+    "comments": "基于 Wails + Vue 3 的 Homebrew 图形化管理工具"
+  },
   "frontend:install": "npm install",
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",

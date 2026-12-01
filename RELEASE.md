@@ -99,6 +99,19 @@ git push
 
 ## 5. 打包 App
 
+> 第 5–6 步可以用脚本一条命令完成（推荐），也可以按下面步骤手动做。
+> 本仓库已配置 CI：推 tag 后 `.github/workflows/release.yml` 会自动构建两个安装包并归档，
+> 若此时还没有对应 Release，它也会自动创建。
+
+```bash
+scripts/package-dmg.sh universal 1.6.0    # 通用架构（Apple Silicon + Intel）
+scripts/package-dmg.sh arm64 1.6.0        # 仅 Apple Silicon，体积更小
+```
+
+产物在 `dist/`：`Brew-Manager-v1.6.0-universal.dmg(.sha256)` 与 `Brew-Manager-v1.6.0-arm64.dmg(.sha256)`。
+
+以下为手动方式：
+
 ```bash
 wails build -platform darwin/universal -ldflags "-w -s" -trimpath
 ```
@@ -163,7 +176,7 @@ git push origin v1.6.0        # tag 必须单独推，git push 不会带上
 1. 打开 https://github.com/mycherish/brew-manager/releases → **Draft a new release**
 2. 选择刚推上去的 tag `v1.6.0`，标题填 `v1.6.0`
 3. 说明文字按下面模板填写
-4. 上传两个附件：`.dmg` 与 `.dmg.sha256`
+4. 上传附件（两种架构各一份 `.dmg` + `.sha256`；若 CI 已自动创建 Release，直接编辑说明并核对附件即可）
 5. 勾选 **Set as the latest release** → **Publish release**
 
 Release 说明模板：
