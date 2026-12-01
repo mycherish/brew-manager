@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（如 1.6.0），留空则从 tag 解析'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 构建安装包
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装前端依赖
+        run: cd frontend && npm ci
+
+      - name: 安装 Wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: 解析版本号
+        id: ver
+        run: |
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$V" ]; then V="$(node -p "require('./frontend/package.json').version")"; fi
+          echo "value=$V" >> "$GITHUB_OUTPUT"
+          echo "版本号：$V"
+
+      - name: 构建 universal 与 arm64 安装包
+        run: |
+          chmod +x scripts/package-dmg.sh
+          scripts/package-dmg.sh universal "${{ steps.ver.outputs.value }}" dist
+          scripts/package-dmg.sh arm64     "${{ steps.ver.outputs.value }}" dist
+
+      - name: 上传构建产物（Actions 归档）
+        uses: actions/upload-artifact@v4
+        with:
+          name: brew-manager-${{ steps.ver.outputs.value }}
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+          retention-days: 90
+
+      - name: 检查是否已存在同名 Release
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 创建 Release 并上传安装包
+        if: steps.exists.outputs.found == 'false' && startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.sha256
+          generate_release_notes: true
+          body: |
+            ### 安装
+            1. 下载对应架构的 `.dmg`：
+               - Intel / Apple Silicon 通用：`Brew-Manager-v${{ steps.ver.outputs.value }}-universal.dmg`
+               - 仅 Apple Silicon（体积更小）：`Brew-Manager-v${{ steps.ver.outputs.value }}-arm64.dmg`
+            2. 打开 DMG，把 Brew-Manager 拖入「应用程序」
+            3. 首次打开若提示"无法验证开发者"：右键点击 App → 打开 → 再点一次"打开"，或执行
+               `sudo xattr -rd com.apple.quarantine /Applications/Brew-Manager.app`
+
+            ### 校验
+            同目录下的 `.sha256` 文件为安装包校验值，可用 `shasum -a 256 -c <文件>.sha256` 验证。
