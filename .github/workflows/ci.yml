@@ -13,7 +13,8 @@ concurrency:
 jobs:
   check:
     name: 检查与构建
-    runs-on: macos-14
+    # macos-14 / macos-latest 在本仓库会落到 arm64 配置（不支持）；macos-15-intel 实测可用
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
