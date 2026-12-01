@@ -34,12 +34,14 @@ codesign --force --sign - "$APP"
 
 echo "==> 制作 DMG"
 STAGE="$(mktemp -d)"
-mkdir -p "$STAGE/Brew Manager"
-cp -R "$APP" "$STAGE/Brew Manager/"
-ln -s /Applications "$STAGE/Brew Manager/Applications"
+mkdir -p "$STAGE/src"
+cp -R "$APP" "$STAGE/src/"
+ln -s /Applications "$STAGE/src/Applications"
 mkdir -p "$OUT_DIR"
-rm -f "$DMG"
-hdiutil create -volname "Brew Manager" -srcfolder "$STAGE/Brew Manager" -format UDZO -ov "$DMG" >/dev/null
+rm -f "$DMG" "$STAGE/raw.dmg"
+# 用 makehybrid 直接成图再压缩：不需要挂载与特权，CI 与受限环境都能跑
+hdiutil makehybrid -hfs -hfs-volume-name "Brew Manager" -o "$STAGE/raw.dmg" "$STAGE/src" >/dev/null
+hdiutil convert "$STAGE/raw.dmg" -format UDZO -o "$DMG" >/dev/null
 rm -rf "$STAGE"
 
 ( cd "$OUT_DIR" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256" )
