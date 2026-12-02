@@ -13,6 +13,18 @@
 
 ---
 
+## 🚀 快速开始
+
+无需编译，三步用上它：
+
+1. **下载**：前往 [Releases](https://github.com/mycherish/brew-manager/releases) 下载对应机型的 `.dmg`——Apple Silicon 选 `arm64`（体积更小）或 `universal`，Intel Mac 选 `universal`。
+2. **安装**：打开 `.dmg`，将 `Brew-Manager.app` 拖入 **Applications**；首次打开若提示“无法验证开发者”，按提示右键 App 选择“打开”（详见[安装与使用](#-安装与使用)）。
+3. **运行**：启动 Brew-Manager，概览页会立即列出本机全部 Homebrew 软件、Taps 与 Docker 容器统计。
+
+开发者想从源码编译运行？参见[从源码构建（开发者）](#-从源码构建开发者)。
+
+---
+
 ## ✨ 核心特性
 
 - 🖥️ **Aurora Glass 视觉**：深海蓝渐变背景 + 玻璃拟态面板，统一的设计 Tokens、SVG 图标体系与动效节奏。
@@ -131,7 +143,7 @@
 
 ---
 
-## 🚀 快速开始
+## 💻 从源码构建（开发者）
 
 ### 1. 前置要求
 确保你的 Mac 已安装：
