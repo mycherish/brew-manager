@@ -41,11 +41,11 @@
 
 ## 📸 界面预览
 
-| 概览 | GUI 应用 | Docker 容器管理 | LaunchPad |
+| 概览 | GUI 应用 | Taps | Docker |
 | :--- | :--- | :--- | :--- |
-| ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000844103.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000944841.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530001159764.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000716319.png) |
+| ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20261202181015514.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20261202181015529.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20261202181015543.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20261202181015556.png) |
 
-> 上图截于 v1.5.0；v1.6.0 起界面已改为 Aurora Glass 深色玻璃拟态风格，实际以安装后为准。
+> 上图截于 v1.6.0（Aurora Glass 界面）。
 
 ---
 
