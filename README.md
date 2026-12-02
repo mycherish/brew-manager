@@ -39,6 +39,19 @@
 
 ---
 
+## 📸 界面预览
+
+| 概览 | GUI 应用 | Docker 容器管理 | LaunchPad |
+| :--- | :--- | :--- | :--- |
+| ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000844103.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000944841.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530001159764.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000716319.png) |
+
+> 上图截于 v1.5.0；v1.6.0 起界面已改为 Aurora Glass 深色玻璃拟态风格，实际以安装后为准。
+
+---
+
+<details>
+<summary>📜 版本更新历史（v1.3.0 – v1.6.0，点击展开）</summary>
+
 ## 🆕 v1.6.0 新功能
 
 ### 🎨 Aurora Glass 全面重设计
@@ -119,15 +132,7 @@
 - 刷新按钮带旋转动画
 - 毛玻璃效果增强
 
----
-
-## 📸 界面预览
-
-| 概览 | GUI 应用 | Docker 容器管理 | LaunchPad |
-| :--- | :--- | :--- | :--- |
-| ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000844103.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000944841.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530001159764.png) | ![](https://cdn.jsdelivr.net/gh/mycherish/imgCloud/img/20260530000716319.png) |
-
-> 上图截于 v1.5.0；v1.6.0 起界面已改为 Aurora Glass 深色玻璃拟态风格，实际以安装后为准。
+</details>
 
 ---
 
